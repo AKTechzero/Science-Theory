@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Science Theory Rater</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1b2233;--muted:#5b6579;--line:#dde2ee;--acc:#4a5bd8;--acc2:#8a4fd8;--star:#e5a400;--off:#d5d9e6;--hero:linear-gradient(135deg,#4a5bd8,#8a4fd8);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c30;--text:#eaedf8;--muted:#98a2bf;--line:#2a3050;--acc:#8c9bff;--acc2:#c08cff;--star:#ffc83d;--off:#333a5a;--hero:linear-gradient(135deg,#27306e,#4a2a7a);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c30;--text:#eaedf8;--muted:#98a2bf;--line:#2a3050;--acc:#8c9bff;--acc2:#c08cff;--star:#ffc83d;--off:#333a5a;--hero:linear-gradient(135deg,#27306e,#4a2a7a);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+header{background:var(--hero);color:#fff;padding:36px 16px 40px;text-align:center}
+header h1{margin:0 0 6px;font-size:2.1rem}
+header p{margin:0;opacity:.9}
+.safe{display:inline-block;margin-top:14px;font-size:.8rem;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:99px}
+main{max-width:760px;margin:-20px auto 0;padding:0 16px 56px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(40,50,100,.07)}
+label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px;font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+textarea{min-height:90px;resize:vertical}
+button.go{margin-top:12px;padding:10px 18px;font:inherit;font-weight:600;border:0;border-radius:8px;background:var(--hero);color:#fff;cursor:pointer}
+button.go:disabled{opacity:.45}
+.bar{display:flex;gap:10px;align-items:center;margin:22px 0 10px}
+.bar select{width:auto}
+.meta{font-size:.8rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.72rem;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--acc);margin-right:8px}
+.stars{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-top:10px}
+.stars button{background:none;border:0;font-size:1.7rem;line-height:1;padding:2px;cursor:pointer;color:var(--off)}
+.stars button.on{color:var(--star)}
+.avg{margin-left:10px;font-size:.9rem;color:var(--muted)}
+.act{margin-left:auto;display:flex;gap:8px}
+.act button{font:inherit;font-size:.78rem;background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:3px 9px;cursor:pointer}
+#msg{font-size:.85rem;color:var(--muted);margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>🔬 Science Theory Rater</h1>
+<p>Share your own scientific theory and rate others from 1 to 5 stars.</p>
+<span class="safe">🔒 Safe space: no links, no scripts, report anything bad</span>
+</header>
+<main>
+<div id="notes"></div>
+<div class="card">
+<h2>Tell your theory</h2>
+<label for="t">Name of your theory</label>
+<input id="t" maxlength="80" placeholder="Example: Why the moon looks bigger near the horizon">
+<label for="f">Field</label>
+<select id="f"><option>Space</option><option>Biology</option><option>Physics</option><option>Earth</option><option>Chemistry</option><option>Mind</option><option>Other</option></select>
+<label for="s">Explain it in a few sentences</label>
+<textarea id="s" maxlength="600"></textarea>
+<label for="n">Your name (optional, do not use your real full name)</label>
+<input id="n" maxlength="30">
+<button class="go" id="add" disabled>Share theory</button>
+<div id="msg"></div>
+</div>
+<div class="bar"><h2 style="margin:0">All theories</h2>
+<select id="sort"><option value="top">Top rated</option><option value="new">Newest</option><option value="most">Most votes</option></select></div>
+<div id="list"></div>
+</main>
+<script>
+var CLASSICS=[
+{id:"c1",title:"Big Bang",field:"Space",summary:"The universe began hot and dense about 13.8 billion years ago and has been expanding since.",by:"Georges Lemaître",t:1},
+{id:"c2",title:"Natural Selection",field:"Biology",summary:"Living things with helpful inherited traits survive and reproduce more, so species change over time.",by:"Charles Darwin",t:2},
+{id:"c3",title:"General Relativity",field:"Physics",summary:"Gravity is the bending of space and time by mass and energy.",by:"Albert Einstein",t:3},
+{id:"c4",title:"Plate Tectonics",field:"Earth",summary:"Earth’s outer shell is made of moving plates, which cause earthquakes, volcanoes and mountains.",by:"Alfred Wegener",t:4},
+{id:"c5",title:"Steady State",field:"Space",summary:"The universe expands but always looks the same because new matter is created all the time.",by:"Bondi, Gold and Hoyle",t:5}
+];
+var FIELDS=["Space","Biology","Physics","Earth","Chemistry","Mind","Other"];
+var db=null,user=null,myId=null,isAdmin=false;
+var authors={},votes={},reports={},myVotes={},myReports={};
+var last=0;
+var $=function(i){return document.getElementById(i)};
+function say(t){$("msg").textContent=t||""}
+function clean(v,max){return String(v==null?"":v).replace(/[\u0000-\u001f\u007f<>]/g," ").replace(/https?:\/\/\S+|www\.\S+/gi,"[link removed]").replace(/\s+/g," ").trim().slice(0,max)}
+function denied(){say("Sorry, this needs a signed-in account with Contributor access.")}
+
+function render(){
+ var items=CLASSICS.map(function(x){return {id:x.id,title:x.title,field:x.field,summary:x.summary,by:x.by,t:x.t,author:null}});
+ Object.keys(authors).forEach(function(uid){
+  var arr=authors[uid]&&Array.isArray(authors[uid].items)?authors[uid].items.slice(0,20):[];
+  arr.forEach(function(x){
+   if(!x||typeof x.id!=="string")return;
+   items.push({id:clean(x.id,40),title:clean(x.title,80),field:FIELDS.indexOf(x.field)>-1?x.field:"Other",summary:clean(x.summary,600),by:clean(x.by,30)||"Anonymous",t:Number(x.t)||0,author:uid});
+  });
+ });
+ var byId={};items.forEach(function(x){x.sum=0;x.n=0;x.my=0;x.rep=0;byId[x.id]=x});
+ Object.keys(votes).forEach(function(uid){
+  var v=votes[uid]&&votes[uid].v||{};
+  Object.keys(v).forEach(function(tid){var n=v[tid];if(byId[tid]&&n>=1&&n<=5&&n%1===0){byId[tid].sum+=n;byId[tid].n++;if(uid===myId)byId[tid].my=n}});
+ });
+ Object.keys(reports).forEach(function(uid){var v=reports[uid]&&reports[uid].v||{};Object.keys(v).forEach(function(tid){if(byId[tid])byId[tid].rep++})});
+ items.forEach(function(x){x.avg=x.n?x.sum/x.n:0});
+ var s=$("sort").value;
+ items.sort(function(a,b){
+  if(s==="new")return b.t-a.t;
+  if(s==="most")return b.n-a.n||b.avg-a.avg;
+  return b.avg-a.avg||b.n-a.n;
+ });
+ var list=$("list");list.textContent="";
+ items.forEach(function(x){
+  var c=document.createElement("div");c.className="card";
+  var tag=document.createElement("span");tag.className="tag";tag.textContent=x.field;
+  var by=document.createElement("span");by.className="meta";by.textContent="by "+x.by;
+  var h=document.createElement("h2");h.style.margin="8px 0 4px";h.textContent=x.title;
+  var p=document.createElement("div");p.textContent=x.summary;
+  var st=document.createElement("div");st.className="stars";
+  for(var i=1;i<=5;i++){(function(i){
+   var b=document.createElement("button");b.textContent="★";b.setAttribute("aria-label","Rate "+i+" stars");
+   if(i<=(x.my||Math.round(x.avg)))b.className="on";
+   b.onclick=function(){rate(x.id,i)};st.appendChild(b);
+  })(i)}
+  var a=document.createElement("span");a.className="avg";
+  a.textContent=x.n?x.avg.toFixed(1)+" / 5 ("+x.n+(x.n>1?" votes":" vote")+")"+(x.my?" · you gave "+x.my:""):"No votes yet";
+  st.appendChild(a);
+  var act=document.createElement("div");act.className="act";
+  if(x.author){
+   if(x.author===myId||isAdmin){
+    var d=document.createElement("button");d.textContent=x.author===myId?"Delete mine":"Delete";
+    d.onclick=function(){
+     if(x.author===myId){if(d.dataset.sure){removeItem(x.author,x.id)}else{d.dataset.sure="1";d.textContent="Tap again to confirm"}return}
+     if(d.dataset.sure)return;d.dataset.sure="1";
+     var ri=document.createElement("input");ri.maxLength=150;ri.placeholder="Reason for the author (they will see it)";ri.style.margin="8px 0";
+     var rb=document.createElement("button");rb.className="go";rb.textContent="Confirm delete";rb.style.marginTop="0";
+     rb.onclick=function(){var rs=clean(ri.value,150);if(rs.length<3){ri.placeholder="Please write a short reason";return}removeItem(x.author,x.id,rs,x.title)};
+     c.appendChild(ri);c.appendChild(rb);ri.focus();
+    };
+    act.appendChild(d);
+   }
+   if(x.author!==myId){
+    var r=document.createElement("button");r.textContent=myReports[x.id]?"Reported ✓":"Report";
+    r.onclick=function(){report(x.id)};act.appendChild(r);
+   }
+   if(isAdmin&&x.rep){var rc=document.createElement("span");rc.className="meta";rc.textContent=x.rep+" report"+(x.rep>1?"s":"");act.insertBefore(rc,act.firstChild)}
+  }
+  st.appendChild(act);
+  c.appendChild(tag);c.appendChild(by);c.appendChild(h);c.appendChild(p);c.appendChild(st);
+  list.appendChild(c);
+ });
+}
+function rate(tid,n){
+ if(!db||!myId){denied();return}
+ var nv=Object.assign({},myVotes);nv[tid]=n;
+ db.doc("ratings/"+myId).set({v:nv}).catch(denied);
+}
+function report(tid){
+ if(!db||!myId||myReports[tid]){if(!myId)denied();return}
+ var nv=Object.assign({},myReports);nv[tid]=true;
+ db.doc("reports/"+myId).set({v:nv}).then(function(){say("Thanks. A moderator will look at it.")}).catch(denied);
+}
+function removeItem(uid,tid,reason,title){
+ var cur=authors[uid]&&authors[uid].items||[];
+ db.doc("theories/"+uid).set({items:cur.filter(function(x){return x.id!==tid})}).then(function(){
+  if(!reason)return;
+  db.doc("notices/"+uid).get().then(function(d){
+   var old=(d.exists&&d.data().items)||[];
+   old.push({title:clean(title,80),reason:reason,t:Date.now()});
+   return db.doc("notices/"+uid).set({items:old.slice(-10)});
+  }).then(function(){say("Deleted. The author will see your reason.")}).catch(function(){say("Deleted, but the notice could not be saved.")});
+ }).catch(denied);
+}
+function showNotes(items){
+ var box=$("notes");box.textContent="";
+ if(!items.length)return;
+ var c=document.createElement("div");c.className="card";c.style.borderColor="#d8574a";
+ var h=document.createElement("h2");h.textContent="Message from a moderator";c.appendChild(h);
+ items.forEach(function(n){
+  var p=document.createElement("p");p.style.margin="6px 0";
+  p.textContent="Your theory “"+clean(n.title,80)+"” was removed. Reason: "+clean(n.reason,150);
+  c.appendChild(p);
+ });
+ var b=document.createElement("button");b.className="go";b.textContent="OK, got it";
+ b.onclick=function(){db.doc("notices/"+myId).set({items:[]}).catch(denied)};
+ c.appendChild(b);box.appendChild(c);
+}
+function check(){$("add").disabled=!db||!myId||!$("t").value.trim()||$("s").value.trim().length<10}
+["t","s"].forEach(function(i){$(i).addEventListener("input",check)});
+$("sort").onchange=render;
+$("add").onclick=function(){
+ if(Date.now()-last<15000){say("Please wait a few seconds before sharing again.");return}
+ var cur=(authors[myId]&&authors[myId].items)||[];
+ if(cur.length>=20){say("You reached the limit of 20 theories. Delete one first.");return}
+ var item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:clean($("t").value,80),field:$("f").value,summary:clean($("s").value,600),by:clean($("n").value,30)||"Anonymous",t:Date.now()};
+ if(!item.title||item.summary.length<10){say("Please write a title and a longer explanation.");return}
+ last=Date.now();$("add").disabled=true;
+ db.doc("theories/"+myId).set({items:cur.concat([item])}).then(function(){$("t").value="";$("s").value="";say("Thank you! Your theory is shared.");check()}).catch(function(){denied();check()});
+};
+render();
+(async function(){
+ try{
+  user=await claude.use("user");
+  if(user){myId=await user.id();isAdmin=!!(await user.canEdit())}
+  db=await claude.use("db");
+ }catch(e){}
+ if(!db){say("Sharing and voting need you to sign in.");return}
+ var timer=setTimeout(function(){say("Still loading community data…")},10000);
+ function sub(path,fn){db.collection(path).onSnapshot(function(s){clearTimeout(timer);var o={};s.docs.forEach(function(d){o[d.id]=d.data()});fn(o);render()},function(){say("Could not load some data.")})}
+ sub("theories",function(o){authors=o});
+ sub("ratings",function(o){votes=o;myVotes=(myId&&o[myId]&&o[myId].v)||{}});
+ if(isAdmin){sub("reports",function(o){reports=o})}
+ if(myId){db.doc("notices/"+myId).onSnapshot(function(d){showNotes((d.exists&&Array.isArray(d.data().items)?d.data().items:[]).slice(0,10))},function(){})}
+ if(myId){db.doc("reports/"+myId).onSnapshot(function(d){myReports=(d.exists&&d.data().v)||{};render()},function(){})}
+ check();
+})();
+</script>
+</body>
+</html>
