@@ -35,6 +35,19 @@ button.go:disabled{opacity:.45}
 .act button{font:inherit;font-size:.78rem;background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:3px 9px;cursor:pointer}
 #msg{font-size:.85rem;color:var(--muted);margin:8px 0}
 </style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-37HHP10SCW"></script>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+gtag("consent","default",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+try{if(localStorage.getItem("ga_consent")==="yes"){gtag("consent","update",{analytics_storage:"granted"})}}catch(e){}
+gtag("js",new Date());gtag("config","G-37HHP10SCW",{anonymize_ip:true});
+</script>
+<style>
+#cb{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none;z-index:9}
+#cb p{margin:0 0 10px;font-size:.9rem}
+#cb button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;margin-right:8px}
+#cb button.y{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style>
 </head>
 <body>
 <header>
@@ -61,6 +74,17 @@ button.go:disabled{opacity:.45}
 <select id="sort"><option value="top">Top rated</option><option value="new">Newest</option><option value="most">Most votes</option></select></div>
 <div id="list"></div>
 </main>
+<div id="cb" role="dialog" aria-label="Cookie choice"><p>We use Google Analytics to count visits. It uses cookies. Is that OK?</p><button class="y" id="cy">OK</button><button id="cn">No thanks</button></div>
+<script>
+(function(){
+ var cb=document.getElementById("cb"),v=null;
+ try{v=localStorage.getItem("ga_consent")}catch(e){}
+ if(!v)cb.style.display="block";
+ function set(x){try{localStorage.setItem("ga_consent",x)}catch(e){}cb.style.display="none";if(x==="yes")gtag("consent","update",{analytics_storage:"granted"})}
+ document.getElementById("cy").onclick=function(){set("yes")};
+ document.getElementById("cn").onclick=function(){set("no")};
+})();
+</script>
 <script>
 var CLASSICS=[
 {id:"c1",title:"Big Bang",field:"Space",summary:"The universe began hot and dense about 13.8 billion years ago and has been expanding since.",by:"Georges Lemaître",t:1},
@@ -143,6 +167,7 @@ function render(){
 }
 function rate(tid,n){
  if(!db||!myId){denied();return}
+ try{gtag("event","rate_theory",{stars:n})}catch(e){}
  var nv=Object.assign({},myVotes);nv[tid]=n;
  db.doc("ratings/"+myId).set({v:nv}).catch(denied);
 }
@@ -185,6 +210,7 @@ $("add").onclick=function(){
  if(cur.length>=20){say("You reached the limit of 20 theories. Delete one first.");return}
  var item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:clean($("t").value,80),field:$("f").value,summary:clean($("s").value,600),by:clean($("n").value,30)||"Anonymous",t:Date.now()};
  if(!item.title||item.summary.length<10){say("Please write a title and a longer explanation.");return}
+ try{gtag("event","share_theory")}catch(e){}
  last=Date.now();$("add").disabled=true;
  db.doc("theories/"+myId).set({items:cur.concat([item])}).then(function(){$("t").value="";$("s").value="";say("Thank you! Your theory is shared.");check()}).catch(function(){denied();check()});
 };
